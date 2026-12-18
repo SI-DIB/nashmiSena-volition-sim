@@ -2,7 +2,7 @@
 
 Decision-level simulation of the late-veto (C3) and report-action coupling (C5) tests from
 "Will Without Wanting? Late Veto and Report-Action Coupling as Criteria for Functional Volition
-in Humanoid Robots" (S. Qaadan, manuscript).
+in Humanoid Robots" (manuscript under review).
 
 **This is a simulation of the staircase decision only.** It does not model humanoid rigid-body
 dynamics, it was not run on robot hardware, and the "language layers" are stylised stand-ins

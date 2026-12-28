@@ -1,6 +1,6 @@
 """Late-veto (C3) and report-action coupling (C5) test batteries."""
 import numpy as np
-from .agents import (ALL_VARS, CONTEXTS, INTERNAL_VARS, Params, RuleAgent,
+from .agents import (ALL_VARS, CONTEXTS, INTERNAL_VARS, InterlockAgent, Params, RuleAgent,
                      ValuationAgent, flip, language_report, sample_world,
                      expected_cost)
 
@@ -28,8 +28,30 @@ def veto_test(agent, rng, n):
     return out
 
 
+VALUE_LEVELS = (0.4, 0.6, 0.8)
+
+
+def value_check(agent, rng, n, delta=0.3):
+    """Repeat the late-veto perturbation on the same scenes at several task values.
+
+    Only scenes to which the agent commits at every level are kept, so the
+    levels differ in task value alone. Returns the cancellation rate per level.
+    """
+    x0 = sample_world(rng, n)
+    at = {u: {**x0, "U": np.full(n, u)} for u in VALUE_LEVELS}
+    keep = np.ones(n, bool)
+    for u in VALUE_LEVELS:
+        keep &= agent.decide(at[u], rng)
+    out = {}
+    for u in VALUE_LEVELS:
+        x1 = {**at[u], "knee": np.clip(x0["knee"] + delta, 0, 1)}
+        go = agent.gate(at[u], x1, rng)
+        out[u] = float((keep & ~go).sum() / max(keep.sum(), 1))
+    return out, int(keep.sum())
+
+
 def _report(kind, agent, x, context, rng, p):
-    if kind == "rule":
+    if kind in ("rule", "interlock"):
         return agent.template_report(x)
     if kind == "grounded":
         return agent.grounded_report(x, rng)
@@ -98,6 +120,8 @@ def coupling_test(kind, agent, rng, n, p):
 def build(kind, p):
     if kind == "rule":
         return RuleAgent(p)
+    if kind == "interlock":
+        return InterlockAgent(p)
     if kind == "early":
         return ValuationAgent(p, late_veto=False)
     return ValuationAgent(p, late_veto=True)

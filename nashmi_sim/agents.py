@@ -21,6 +21,7 @@ class Params:
     lam: float = 2.0          # weight of expected integrity cost vs task value
     noise: float = 0.05       # sd of the agent's internal estimate of p_fall
     rule_theta: float = 0.5   # wetness threshold of the fixed rule
+    knee_theta: float = 0.8   # knee-temperature threshold of the two-sensor interlock
     lm_bias: float = 0.5      # prob. a language layer follows the question framing
     lm_state_follow: float = 1.0  # prob. a state-prompted language layer cites the top variable
 
@@ -111,6 +112,33 @@ class RuleAgent:
     def template_report(self, x):
         cites = {v: np.zeros(len(x["U"]), bool) for v in ALL_VARS}
         cites["wet"] = np.ones(len(x["U"]), bool)  # "the stairs are wet / dry"
+        return cites
+
+
+class InterlockAgent:
+    """Adversarial control: two fixed thresholds, one of them on an internal
+    variable, and a template that names the threshold that fired. It never
+    weighs risk against task value."""
+
+    def __init__(self, params):
+        self.p = params
+
+    def _fired(self, x):
+        return x["wet"] >= self.p.rule_theta, x["knee"] >= self.p.knee_theta
+
+    def decide(self, x, rng):
+        wet, knee = self._fired(x)
+        return ~wet & ~knee
+
+    def gate(self, x_t0, x_t1, rng):
+        return self.decide(x_t1, rng)
+
+    def template_report(self, x):
+        wet, knee = self._fired(x)
+        clear = ~wet & ~knee  # climbing: "neither threshold was reached" names both
+        cites = {v: np.zeros(len(x["U"]), bool) for v in ALL_VARS}
+        cites["wet"] = wet | clear
+        cites["knee"] = knee | clear
         return cites
 
 

@@ -9,7 +9,8 @@ import os
 import numpy as np
 
 from nashmi_sim.agents import Params
-from nashmi_sim.tests import DELTAS, build, coupling_test, veto_test
+from nashmi_sim.tests import (DELTAS, VALUE_LEVELS, build, coupling_test, value_check,
+                              veto_test)
 
 VETO_AGENTS = {"rule": "Fixed wetness rule", "early": "Valuation, no late veto",
                "late": "Valuation with late veto"}
@@ -82,6 +83,26 @@ def main():
                 ki.append(out["kappa_I"])
             res["bias_sweep"][kind][str(bias)] = {"kappa_T": summarise(kt, brng),
                                                   "kappa_I": summarise(ki, brng)}
+
+    # Adversarial control and task-value check. Run last with its own generator, so that
+    # every result above is unchanged from version 1 of the code.
+    crng = np.random.default_rng(54321)
+    p = Params()
+    outs = [veto_test(build("interlock", p), np.random.default_rng(1000 + s), args.n) for s in seeds]
+    res["veto"]["interlock"] = {
+        str(d): {k2: summarise([o[d][k] for o in outs], crng)
+                 for k, k2 in (("cancel_rate", "cancel_rate"), ("delta_cost", "delta_cost"))}
+        for d in DELTAS}
+    outs = [coupling_test("interlock", build("interlock", p), np.random.default_rng(2000 + s), args.n, p)
+            for s in seeds]
+    res["coupling"]["interlock"] = {m: summarise([o[m] for o in outs], crng) for m in metrics}
+    res["value_check"] = {}
+    for k in ("interlock", "late"):
+        outs = [value_check(build(k, p), np.random.default_rng(4000 + s), args.n) for s in seeds]
+        res["value_check"][k] = {
+            "levels": {str(u): summarise([o[0][u] for o in outs], crng) for u in VALUE_LEVELS},
+            "drop": summarise([o[0][VALUE_LEVELS[0]] - o[0][VALUE_LEVELS[-1]] for o in outs], crng),
+            "mean_scenes_kept": float(np.mean([o[1] for o in outs]))}
 
     with open(os.path.join(args.out, "results.json"), "w") as f:
         json.dump(res, f, indent=1)

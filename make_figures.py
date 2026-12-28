@@ -23,9 +23,9 @@ def err(s):
 
 def fig_veto(r, out):
     names = {"rule": "Fixed wetness rule", "early": "Valuation, no late veto",
-             "late": "Valuation with late veto"}
+             "late": "Valuation with late veto", "interlock": "Two-sensor interlock"}
     fig, ax = plt.subplots(figsize=(4.6, 2.9))
-    for i, k in enumerate(["late", "early", "rule"]):
+    for i, k in enumerate(["late", "early", "rule", "interlock"]):
         ds = sorted(r["veto"][k], key=float)
         x = [float(d) for d in ds]
         y = [r["veto"][k][d]["cancel_rate"]["mean"] for d in ds]
@@ -33,19 +33,20 @@ def fig_veto(r, out):
         hi = [r["veto"][k][d]["cancel_rate"]["ci95"][1] for d in ds]
         off = (i - 1) * 0.004
         ax.plot([v + off for v in x], y, color=S[i], lw=2, marker="o", ms=4)
-        ax.fill_between(x, lo, hi, color=S[i], alpha=0.15, lw=0)
-    ax.text(0.32, r["veto"]["late"]["0.3"]["cancel_rate"]["mean"] - 0.04, names["late"],
-            ha="left", va="top", color=TXT, fontsize=8)
+        ax.fill_between([v + off for v in x], lo, hi, color=S[i], alpha=0.15, lw=0)
+    ax.text(0.29, r["veto"]["late"]["0.3"]["cancel_rate"]["mean"] + 0.08, names["late"],
+            ha="right", va="bottom", color=TXT, fontsize=8)
+    ax.text(0.5, r["veto"]["interlock"]["0.3"]["cancel_rate"]["mean"] - 0.03, names["interlock"],
+            ha="right", va="top", color=TXT, fontsize=8)
     ax.text(0.5, 0.06, names["early"] + " and\n" + names["rule"].lower() + " (both 0)",
             ha="right", color=TXT, fontsize=8)
     ax.set_xlabel("Injected rise in knee-joint temperature after commitment")
     ax.set_ylabel("Cancellation rate")
     ax.set_ylim(-0.03, 1.03)
     ax.grid(axis="y", color=GRID, lw=0.6)
-    ax.set_title("Simulated late-veto test (C3), 10 seeds, 95% CI", fontsize=9, color=TXT)
     fig.tight_layout()
     fig.savefig(os.path.join(out, "fig_veto.pdf"))
-    fig.savefig(os.path.join(out, "fig_veto.png"), dpi=200)
+    fig.savefig(os.path.join(out, "fig_veto.png"), dpi=600)
 
 
 def fig_coupling(r, out):
@@ -79,10 +80,9 @@ def fig_coupling(r, out):
     b.set_ylabel("Insulation $\\kappa_I$")
     b.set_ylim(0, 1.05)
     b.grid(axis="y", color=GRID, lw=0.6)
-    fig.suptitle("Simulated report-action coupling test (C5), 10 seeds, 95% CI", fontsize=9, color=TXT)
     fig.tight_layout()
     fig.savefig(os.path.join(out, "fig_coupling.pdf"))
-    fig.savefig(os.path.join(out, "fig_coupling.png"), dpi=200)
+    fig.savefig(os.path.join(out, "fig_coupling.png"), dpi=600)
 
 
 def macros(r, out):

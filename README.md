@@ -1,7 +1,7 @@
 # nashmi-volition-sim
 
-Decision-level simulation of the late-veto (C3) and report-action coupling (C5) tests from
-"Will Without Wanting? A Functional Volition Framework for Embodied Cognitive Agents" (manuscript).
+Decision-level simulation of the late-veto (C3) and report-action coupling (C5) tests of
+functional volition for embodied agents.
 
 **This is a simulation of the staircase decision only.** It does not model humanoid rigid-body
 dynamics, it was not run on robot hardware, and the "language layers" are stylised stand-ins
